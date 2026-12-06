@@ -8,9 +8,8 @@
     "build": "pnpm --filter @jee/web build",
     "lint": "pnpm --filter @jee/web lint",
     "typecheck": "pnpm --filter @jee/web typecheck",
-    "test": "pnpm --filter @jee/web test"
+    "test": "pnpm --filter @jee/web test",
+    "engine": "cd services/document-engine && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
   },
-  "devDependencies": {
-    "typescript": "^5.7.3"
-  }
+  "devDependencies": { "typescript": "^5.7.3" }
 }

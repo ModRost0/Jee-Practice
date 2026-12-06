@@ -1,45 +1,23 @@
-# Development
+# Local development
 
-## Prerequisites
-Node.js 22+, pnpm 9+, Python 3.12+, Docker, and a Supabase project.
-
-## JavaScript
-```bash
-corepack enable
-pnpm install
-pnpm --filter @jee/web dev
-```
+See the root README for Windows setup and run commands. The two processes are intentionally bound to 127.0.0.1.
 
 ## Python service
-```bash
+```powershell
 cd services/document-engine
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -e '.[dev]'
-uvicorn app.main:app --reload --port 8000
-pytest
-ruff check .
-mypy app
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+.venv/Scripts/python.exe -m pytest
+.venv/Scripts/python.exe -m ruff check .
 ```
 
-Health check: `GET http://localhost:8000/api/v1/health`.
-
-## Redis
-```bash
-docker compose up -d redis
-docker compose ps
+## Web interface
+```powershell
+pnpm --filter @jee/web dev
+pnpm --filter @jee/web typecheck
+pnpm --filter @jee/web build
 ```
 
-## Supabase
-Copy `.env.example` to `.env.local`, configure URL and publishable/anon key, then apply migrations:
+## Local data
+The document engine resolves `JEE_DATA_DIR` relative to its current working directory unless an absolute path is supplied. Running it from `services/document-engine` stores data in `services/document-engine/data`.
 
-```bash
-supabase link --project-ref YOUR_PROJECT_REF
-supabase db push
-```
-
-Never commit environment files or service-role keys.
-
-## Current scope
-This initial commit is the foundation. Upload endpoints, durable worker consumers, OCR adapters, auth flows, and end-user workflows are subsequent milestones. No end-to-end PDF processing is claimed yet.
+Do not commit PDFs, page renders, crops, or the SQLite file.

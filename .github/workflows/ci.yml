@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter @jee/web typecheck
+      - run: pnpm --filter @jee/web test
+
+  document-engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/document-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/document-engine/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: pytest
+      - run: ruff check .

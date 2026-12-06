@@ -1,23 +1,26 @@
+# Local-only question bank data
+data/
+**/data/
+*.sqlite
+*.sqlite3
+*.db
+*.pdf
+*.png
+*.jpg
+*.jpeg
+
+# JavaScript
 node_modules/
-.pnpm-store/
 .next/
 out/
 dist/
-build/
 coverage/
-.env
-.env.*
-!.env.example
+pnpm-debug.log*
+
+# Python
 .venv/
-venv/
 __pycache__/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
 *.py[cod]
-.DS_Store
-.idea/
-.vscode/*
-!.vscode/extensions.json
-playwright-report/
-test-results/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
