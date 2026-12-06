@@ -1,0 +1,16 @@
+{
+  "name": "jee-question-intelligence",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @jee/web dev",
+    "build": "pnpm --filter @jee/web build",
+    "lint": "pnpm --filter @jee/web lint",
+    "typecheck": "pnpm --filter @jee/web typecheck",
+    "test": "pnpm --filter @jee/web test"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}
