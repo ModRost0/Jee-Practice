@@ -55,7 +55,7 @@ The current local importer:
 - stores document/question metadata in SQLite;
 - allows extracted text, subject, chapter, question type, and manually verified answer keys to be edited locally;
 - provides a searchable reviewed-question library;
-- provides multiple-choice/numerical practice sessions and local attempt/accuracy statistics.
+- provides multiple-choice/numerical practice sessions, a mistake notebook, chapter-level performance summaries, and local attempt/accuracy statistics.
 
 **Known limitations:** the first segmentation pass is heuristic. It does not yet reliably resolve two-column reading order, questions spanning pages, diagram-to-question association, or scanned PDFs that contain no embedded text. OCR is optional and local-only; if Tesseract is unavailable, image-only pages are preserved but will not produce text candidates. It does not generate answer keys. Review every detected crop and never assume the extracted question boundary is correct.
 
