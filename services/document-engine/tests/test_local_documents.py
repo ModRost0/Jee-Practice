@@ -1,3 +1,5 @@
+import json
+
 import fitz
 from fastapi.testclient import TestClient
 
@@ -40,7 +42,7 @@ def test_pdf_upload_creates_local_question_and_crop(tmp_path, monkeypatch) -> No
         assert len(questions) == 1
         assert "Find the value" in questions[0]["extracted_text"]
 
-        assert len(__import__("json").loads(questions[0]["options"])) == 4
+        assert len(json.loads(questions[0]["options"])) == 4
         image_response = client.get(f"/api/v1/documents/questions/{questions[0]['id']}/image")
         assert image_response.status_code == 200
         assert image_response.headers["content-type"] == "image/png"
