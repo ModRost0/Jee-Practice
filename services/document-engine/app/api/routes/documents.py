@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.services.pdf_processor import process_pdf
-from app.storage import DOCUMENTS_DIR, connect
+from app.storage import DOCUMENTS_DIR, db_session
 
 router = APIRouter(prefix="/documents", tags=["local documents"])
 MAX_PDF_BYTES = 50 * 1024 * 1024
@@ -22,7 +22,7 @@ class QuestionUpdate(BaseModel):
 
 @router.get("")
 def list_documents() -> list[dict]:
-    with connect() as connection:
+    with db_session() as connection:
         rows = connection.execute(
             """SELECT d.*, COUNT(DISTINCT p.id) AS processed_pages,
             COUNT(DISTINCT q.id) AS question_count
