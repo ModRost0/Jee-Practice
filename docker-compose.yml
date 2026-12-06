@@ -1,3 +1,0 @@
-# No containers, cloud services, or database server are required.
-# Run the Python engine and Next.js interface directly on localhost.
-services: {}
