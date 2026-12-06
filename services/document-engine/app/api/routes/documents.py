@@ -18,8 +18,30 @@ SAFE_FILENAME = re.compile(r"[^A-Za-z0-9._ -]+")
 
 
 class QuestionUpdate(BaseModel):
-    extracted_text: str = Field(min_length=1, max_length=30000)
-    review_status: str = Field(default="reviewed", pattern="^(needs_review|reviewed)$")
+    extracted_text: str | None = Field(default=None, min_length=1, max_length=30000)
+    review_status: str | None = Field(default=None, pattern="^(needs_review|reviewed)$")
+    subject: str | None = Field(default=None, max_length=80)
+    chapter: str | None = Field(default=None, max_length=120)
+    topic: str | None = Field(default=None, max_length=120)
+    examination: str | None = Field(default=None, pattern="^(jee_main|jee_advanced|other)$")
+    year: int | None = Field(default=None, ge=1960, le=2100)
+    difficulty: str | None = Field(default=None, pattern="^(easy|medium|hard|unknown)$")
+    solution_text: str | None = Field(default=None, max_length=30000)
+    answer_key: str | None = Field(default=None, max_length=100)
+    answer_verified: bool | None = None
+
+
+class PracticeAttempt(BaseModel):
+    question_id: str
+    response: str = Field(min_length=1, max_length=100)
+    time_spent_seconds: int = Field(default=0, ge=0, le=86400)
+
+
+def normalize_answer(value: str) -> str:
+    compact = re.sub(r"[\\s,;]+", "", value).upper()
+    if compact and re.fullmatch(r"[A-D1-4]+", compact):
+        return "".join(sorted(set(compact)))
+    return compact
 
 
 @router.get("")
@@ -112,6 +134,133 @@ async def upload_document(file: UploadFile = File(...)) -> dict:
         await file.close()
 
 
+@router.get("/library/questions")
+def search_library(
+    query: str = "",
+    subject: str = "",
+    chapter: str = "",
+    limit: int = 100,
+) -> list[dict]:
+    conditions = ["q.review_status='reviewed'"]
+    parameters: list[object] = []
+    if query.strip():
+        conditions.append("(q.extracted_text LIKE ? OR q.subject LIKE ? OR q.chapter LIKE ?)")
+        term = f"%{query.strip()}%"
+        parameters.extend([term, term, term])
+    if subject.strip():
+        conditions.append("q.subject = ?")
+        parameters.append(subject.strip())
+    if chapter.strip():
+        conditions.append("q.chapter = ?")
+        parameters.append(chapter.strip())
+    parameters.append(max(1, min(limit, 250)))
+    sql = f"""
+        SELECT q.id, q.extracted_text, q.image_path, q.question_type,
+               q.subject, q.chapter, q.topic, q.examination, q.year, q.difficulty,
+               (SELECT json_group_array(json_object('key',o.option_key,'text',o.option_text))
+                FROM options o WHERE o.question_id=q.id) AS options
+        FROM questions q
+        WHERE {" AND ".join(conditions)}
+        ORDER BY q.created_at DESC
+        LIMIT ?
+    """
+    with db_session() as connection:
+        rows = connection.execute(sql, parameters).fetchall()
+        return [dict(row) for row in rows]
+
+
+@router.get("/practice/questions")
+def get_practice_questions(
+    limit: int = 10,
+    subject: str = "",
+    chapter: str = "",
+) -> list[dict]:
+    conditions = ["q.review_status='reviewed'"]
+    parameters: list[object] = []
+    if subject.strip():
+        conditions.append("q.subject = ?")
+        parameters.append(subject.strip())
+    if chapter.strip():
+        conditions.append("q.chapter = ?")
+        parameters.append(chapter.strip())
+    parameters.append(max(1, min(limit, 50)))
+    sql = f"""
+        SELECT q.id, q.extracted_text, q.image_path, q.question_type,
+               q.subject, q.chapter, q.topic, q.examination, q.year,
+               (SELECT json_group_array(json_object('key',o.option_key,'text',o.option_text))
+                FROM options o WHERE o.question_id=q.id) AS options
+        FROM questions q
+        WHERE {" AND ".join(conditions)}
+          AND EXISTS (SELECT 1 FROM options o WHERE o.question_id=q.id)
+        ORDER BY RANDOM()
+        LIMIT ?
+    """
+    with db_session() as connection:
+        rows = connection.execute(sql, parameters).fetchall()
+        return [dict(row) for row in rows]
+
+
+@router.post("/practice/attempts")
+def record_practice_attempt(attempt: PracticeAttempt) -> dict:
+    with db_session() as connection:
+        question = connection.execute(
+            "SELECT answer_key, answer_verified FROM questions WHERE id=?",
+            (attempt.question_id,),
+        ).fetchone()
+        if not question:
+            raise HTTPException(404, "Question not found.")
+        scored = bool(question["answer_verified"] and question["answer_key"])
+        is_correct = (
+            normalize_answer(attempt.response) == normalize_answer(question["answer_key"])
+            if scored else None
+        )
+        attempt_id = str(uuid.uuid4())
+        connection.execute(
+            """INSERT INTO attempts
+            (id,question_id,response,is_correct,time_spent_seconds)
+            VALUES(?,?,?,?,?)""",
+            (
+                attempt_id,
+                attempt.question_id,
+                attempt.response,
+                int(is_correct) if is_correct is not None else None,
+                attempt.time_spent_seconds,
+            ),
+        )
+        return {
+            "id": attempt_id,
+            "scored": scored,
+            "is_correct": is_correct,
+            "message": "Answer checked against a verified key." if scored
+            else "Attempt saved. This question has no verified answer key yet.",
+        }
+
+
+@router.get("/practice/stats")
+def practice_stats() -> dict:
+    with db_session() as connection:
+        totals = connection.execute(
+            """SELECT COUNT(*) AS attempts,
+            SUM(CASE WHEN is_correct=1 THEN 1 ELSE 0 END) AS correct,
+            SUM(CASE WHEN is_correct=0 THEN 1 ELSE 0 END) AS incorrect,
+            SUM(CASE WHEN is_correct IS NULL THEN 1 ELSE 0 END) AS unscored
+            FROM attempts"""
+        ).fetchone()
+        reviewed = connection.execute(
+            "SELECT COUNT(*) AS count FROM questions WHERE review_status='reviewed'"
+        ).fetchone()["count"]
+        scored = (totals["correct"] or 0) + (totals["incorrect"] or 0)
+        correct = totals["correct"] or 0
+        return {
+            "reviewed_questions": reviewed,
+            "attempts": totals["attempts"] or 0,
+            "correct": correct,
+            "incorrect": totals["incorrect"] or 0,
+            "unscored": totals["unscored"] or 0,
+            "accuracy_percent": round(correct * 100 / scored, 1) if scored else None,
+        }
+
+
 @router.get("/{document_id}/questions")
 def list_questions(document_id: str) -> list[dict]:
     with db_session() as connection:
@@ -180,10 +329,18 @@ def question_image(question_id: str) -> FileResponse:
 
 @router.patch("/questions/{question_id}")
 def update_question(question_id: str, update: QuestionUpdate) -> dict:
+    values = update.model_dump(exclude_unset=True)
+    if not values:
+        raise HTTPException(400, "No question fields were supplied.")
+    assignments = ", ".join(f"{field}=?" for field in values)
+    parameters = [
+        int(value) if field == "answer_verified" and value is not None else value
+        for field, value in values.items()
+    ]
     with db_session() as connection:
         result = connection.execute(
-            "UPDATE questions SET extracted_text=?,review_status=? WHERE id=?",
-            (update.extracted_text, update.review_status, question_id),
+            f"UPDATE questions SET {assignments} WHERE id=?",
+            [*parameters, question_id],
         )
         if result.rowcount == 0:
             raise HTTPException(404, "Question not found.")
