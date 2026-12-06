@@ -132,6 +132,37 @@ def list_questions(document_id: str) -> list[dict]:
         return [dict(row) for row in rows]
 
 
+@router.get("/{document_id}/pages")
+def list_pages(document_id: str) -> list[dict]:
+    with db_session() as connection:
+        exists = connection.execute(
+            "SELECT 1 FROM documents WHERE id=?",
+            (document_id,),
+        ).fetchone()
+        if not exists:
+            raise HTTPException(404, "Document not found.")
+        rows = connection.execute(
+            "SELECT page_number, extracted_text FROM pages WHERE document_id=? ORDER BY page_number",
+            (document_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+@router.get("/{document_id}/pages/{page_number}/image")
+def page_image(document_id: str, page_number: int) -> FileResponse:
+    with db_session() as connection:
+        row = connection.execute(
+            "SELECT image_path FROM pages WHERE document_id=? AND page_number=?",
+            (document_id, page_number),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Page not found.")
+    path = Path(row["image_path"]).resolve()
+    if not path.is_relative_to(DOCUMENTS_DIR.resolve()) or not path.is_file():
+        raise HTTPException(404, "Page image not found.")
+    return FileResponse(path, media_type="image/png")
+
+
 @router.get("/questions/{question_id}/image")
 def question_image(question_id: str) -> FileResponse:
     with db_session() as connection:
