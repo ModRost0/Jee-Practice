@@ -13,10 +13,10 @@ from pytesseract import Output
 from app.storage import db_session
 
 QUESTION_START = re.compile(
-    r"^\s*(?:(?:Q(?:uestion)?\s*)?\d{1,3}\s*[.)]|\(\d{1,3}\))\s*",
+    r"^\s*(?:Q(?:uestion)?\s*)?\d{1,3}\s*[.)]\s*",
     re.I,
 )
-OPTION_LINE = re.compile(r"^\s*\(?([A-D])\)\s*[.)\]:-]?\s*(.+?)\s*$", re.I)
+OPTION_LINE = re.compile(r"^\s*\(?([A-D1-4])\)\s*[.)\]:-]?\s*(.+?)\s*$", re.I)
 
 
 def _ocr_blocks(page: fitz.Page) -> list[tuple[Any, ...]]:
@@ -24,7 +24,10 @@ def _ocr_blocks(page: fitz.Page) -> list[tuple[Any, ...]]:
         return []
     pixmap = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
     image = Image.open(BytesIO(pixmap.tobytes("png")))
-    data = pytesseract.image_to_data(image, output_type=Output.DICT, config="--psm 3")
+    try:
+        data = pytesseract.image_to_data(image, output_type=Output.DICT, config="--psm 3")
+    except pytesseract.TesseractError:
+        return []
     lines: dict[tuple[int, int, int], list[int]] = {}
     for index, raw_text in enumerate(data["text"]):
         text = str(raw_text).strip()
