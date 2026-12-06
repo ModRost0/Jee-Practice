@@ -264,6 +264,49 @@ def practice_stats() -> dict:
         }
 
 
+@router.get("/practice/mistakes")
+def practice_mistakes(limit: int = 100) -> list[dict]:
+    with db_session() as connection:
+        rows = connection.execute(
+            """SELECT q.id, q.extracted_text, q.image_path, q.subject, q.chapter,
+            q.question_type, MAX(a.created_at) AS last_attempted,
+            (SELECT json_group_array(json_object('key',o.option_key,'text',o.option_text))
+             FROM options o WHERE o.question_id=q.id) AS options
+            FROM questions q JOIN attempts a ON a.question_id=q.id
+            WHERE a.is_correct=0
+            GROUP BY q.id
+            ORDER BY last_attempted DESC
+            LIMIT ?""",
+            (max(1, min(limit, 250)),),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+@router.get("/practice/analytics")
+def practice_analytics() -> dict:
+    with db_session() as connection:
+        rows = connection.execute(
+            """SELECT COALESCE(q.subject,'Uncategorised') AS subject,
+            COALESCE(q.chapter,'Uncategorised') AS chapter,
+            COUNT(a.id) AS attempts,
+            SUM(CASE WHEN a.is_correct=1 THEN 1 ELSE 0 END) AS correct,
+            SUM(CASE WHEN a.is_correct=0 THEN 1 ELSE 0 END) AS incorrect,
+            SUM(CASE WHEN a.is_correct IS NULL THEN 1 ELSE 0 END) AS unscored
+            FROM attempts a JOIN questions q ON q.id=a.question_id
+            GROUP BY q.subject, q.chapter
+            ORDER BY q.subject, q.chapter"""
+        ).fetchall()
+        chapters = []
+        for row in rows:
+            item = dict(row)
+            scored = (item["correct"] or 0) + (item["incorrect"] or 0)
+            item["accuracy_percent"] = (
+                round((item["correct"] or 0) * 100 / scored, 1) if scored else None
+            )
+            chapters.append(item)
+        return {"chapters": chapters}
+
+
 @router.get("/{document_id}/questions")
 def list_questions(document_id: str) -> list[dict]:
     with db_session() as connection:
