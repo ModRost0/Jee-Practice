@@ -1,7 +1,7 @@
 import re
 import shutil
-from decimal import Decimal, InvalidOperation
 import uuid
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import fitz
