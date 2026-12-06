@@ -39,7 +39,7 @@ class PracticeAttempt(BaseModel):
 
 
 def normalize_answer(value: str, question_type: str) -> str:
-    compact = re.sub(r"\\s+", "", value).upper()
+    compact = re.sub(r"\s+", "", value).upper()
     if question_type in {"single_correct", "multiple_correct"}:
         compact = re.sub(r"[,;]+", "", compact)
         if compact and re.fullmatch(r"[A-D1-4]+", compact):
