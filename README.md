@@ -55,7 +55,7 @@ The current local importer:
 - stores document/question metadata in SQLite;
 - allows extracted text to be edited and saved locally.
 
-**Known limitations:** the first segmentation pass is heuristic. It does not yet reliably resolve two-column reading order, questions spanning pages, diagram-to-question association, or scanned PDFs that contain no embedded text. It does not run OCR or generate answer keys. Review every detected crop and never assume the extracted question boundary is correct.
+**Known limitations:** the first segmentation pass is heuristic. It does not yet reliably resolve two-column reading order, questions spanning pages, diagram-to-question association, or scanned PDFs that contain no embedded text. OCR is optional and local-only; if Tesseract is unavailable, image-only pages are preserved but will not produce text candidates. It does not generate answer keys. Review every detected crop and never assume the extracted question boundary is correct.
 
 ## Data and privacy
 
