@@ -3,6 +3,7 @@ import shutil
 import uuid
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import Annotated
 
 import fitz
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -68,7 +69,7 @@ def list_documents() -> list[dict]:
 
 
 @router.post("")
-async def upload_document(file: UploadFile = File(...)) -> dict:
+async def upload_document(file: Annotated[UploadFile, File()]) -> dict:
     if file.content_type not in ("application/pdf", "application/octet-stream"):
         raise HTTPException(415, "Only PDF files are accepted.")
     safe_name = SAFE_FILENAME.sub("_", Path(file.filename or "questions.pdf").name).strip(" .")
