@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 const API = "http://127.0.0.1:8000/api/v1";
 type DocumentItem = { id: string; filename: string; page_count: number; question_count: number; status: string; created_at: string };
-type QuestionItem = { id: string; sequence_number: number; page_number: number; extracted_text: string; review_status: string; options: string };
+type QuestionItem = {
+  id: string; sequence_number: number; page_number: number; extracted_text: string;
+  review_status: string; options: string; subject: string | null; chapter: string | null;
+  question_type: string; answer_key: string | null; answer_verified: number;
+};
 type PageItem = { page_number: number; extracted_text: string };
 
 export default function HomePage() {
@@ -14,6 +18,11 @@ export default function HomePage() {
   const [pages, setPages] = useState<PageItem[]>([]);
   const [selectedQuestion, setSelectedQuestion] = useState("");
   const [editedText, setEditedText] = useState("");
+  const [subject, setSubject] = useState("");
+  const [chapter, setChapter] = useState("");
+  const [questionType, setQuestionType] = useState("single_correct");
+  const [answerKey, setAnswerKey] = useState("");
+  const [answerVerified, setAnswerVerified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("Starting local workspace…");
   const [connected, setConnected] = useState(false);
@@ -76,7 +85,14 @@ export default function HomePage() {
     return () => { active = false; };
   }, [selectedDocument]);
 
-  useEffect(() => { setEditedText(currentQuestion?.extracted_text ?? ""); }, [currentQuestion]);
+  useEffect(() => {
+    setEditedText(currentQuestion?.extracted_text ?? "");
+    setSubject(currentQuestion?.subject ?? "");
+    setChapter(currentQuestion?.chapter ?? "");
+    setQuestionType(currentQuestion?.question_type ?? "single_correct");
+    setAnswerKey(currentQuestion?.answer_key ?? "");
+    setAnswerVerified(Boolean(currentQuestion?.answer_verified));
+  }, [currentQuestion]);
 
   async function upload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,11 +126,24 @@ export default function HomePage() {
       const response = await fetch(`${API}/documents/questions/${currentQuestion.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ extracted_text: editedText, review_status: "reviewed" }),
+        body: JSON.stringify({
+          extracted_text: editedText,
+          review_status: "reviewed",
+          subject: subject.trim() || null,
+          chapter: chapter.trim() || null,
+          question_type: questionType,
+          answer_key: answerKey.trim() || null,
+          answer_verified: answerVerified,
+        }),
       });
       if (!response.ok) throw new Error("Could not save this question.");
       setQuestions((items) => items.map((item) => item.id === currentQuestion.id
-        ? { ...item, extracted_text: editedText, review_status: "reviewed" } : item));
+        ? {
+            ...item, extracted_text: editedText, review_status: "reviewed",
+            subject: subject.trim() || null, chapter: chapter.trim() || null,
+            question_type: questionType, answer_key: answerKey.trim() || null,
+            answer_verified: answerVerified ? 1 : 0,
+          } : item));
       setMessage("Question saved to your local library.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Save failed.");
@@ -176,7 +205,14 @@ export default function HomePage() {
               <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-2"><img src={`${API}/documents/questions/${currentQuestion.id}/image`} alt={`Original crop for question ${currentQuestion.sequence_number}`} className="mx-auto max-h-[440px] max-w-full object-contain" /></div>
               {detectedOptions.length > 0 && <section className="mt-5"><h3 className="text-sm font-semibold">Detected answer choices</h3><ul className="mt-2 grid gap-2 sm:grid-cols-2">{detectedOptions.map((option) => <li key={option.key} className="rounded-lg border border-slate-200 p-3 text-sm"><span className="mr-2 font-semibold">{option.key}.</span>{option.text}</li>)}</ul><p className="mt-2 text-xs text-slate-500">Automatically detected choices. Verify them against the original crop.</p></section>}
               <label className="mt-5 block text-sm font-semibold">Extracted question text <span className="font-normal text-slate-500">— edit OCR/text extraction before saving</span><textarea value={editedText} onChange={(event) => setEditedText(event.target.value)} rows={12} className="mt-2 w-full rounded-lg border border-slate-300 p-3 font-mono text-sm leading-6 outline-none focus:border-blue-500" /></label>
-              <button onClick={() => void saveQuestion()} disabled={busy || !editedText.trim()} className="mt-3 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Save reviewed question</button>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <label className="text-sm font-medium">Subject<input value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="Physics, Chemistry, Mathematics" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" /></label>
+                <label className="text-sm font-medium">Chapter<input value={chapter} onChange={(event) => setChapter(event.target.value)} placeholder="e.g. Limits and Continuity" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" /></label>
+                <label className="text-sm font-medium">Question type<select value={questionType} onChange={(event) => setQuestionType(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"><option value="single_correct">Single correct</option><option value="multiple_correct">Multiple correct</option><option value="numerical">Numerical</option><option value="integer">Integer</option><option value="matching">Matching</option><option value="comprehension">Comprehension</option><option value="assertion_reason">Assertion–Reason</option><option value="matrix">Matrix</option></select></label>
+                <label className="text-sm font-medium">Answer key<input value={answerKey} onChange={(event) => setAnswerKey(event.target.value)} placeholder="e.g. B or A,C or 2.5" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" /></label>
+              </div>
+              <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" checked={answerVerified} onChange={(event) => setAnswerVerified(event.target.checked)} disabled={!answerKey.trim()} className="mt-1" /><span><span className="font-medium">I verified this answer key against a trusted solution.</span><span className="block text-xs text-slate-500">Only verified keys are used to mark practice answers correct or incorrect.</span></span></label>
+              <button onClick={() => void saveQuestion()} disabled={busy || !editedText.trim()} className="mt-4 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Save reviewed question</button>
             </article> : <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Select a detected question to review it.</div>}
           </div>}
           {selectedDocument && pages.length > 0 && <section className="rounded-xl border border-slate-200 bg-white p-5">
