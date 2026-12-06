@@ -1,41 +1,72 @@
-# JEE Question Intelligence Platform
+# JEE Question Intelligence — Offline Edition
 
-A full-stack JEE question-bank and examination platform. The project is being built incrementally; the current repository contains the Milestone 1 foundation, not a completed product.
+A local-first JEE question-bank workspace. The application runs on your own computer and does not require accounts, cloud services, API keys, hosted databases, Redis, or internet access at runtime.
 
-## Architecture
-- `apps/web`: Next.js App Router frontend and server-side application boundary.
-- `services/document-engine`: Python FastAPI document-processing service.
-- `packages/*`: shared contracts and framework-independent domain logic.
-- `supabase/migrations`: versioned PostgreSQL schema and RLS policies.
-- Redis is used for asynchronous document-processing jobs.
+## What runs locally
 
-See [Architecture](docs/ARCHITECTURE.md), [PDF pipeline](docs/PDF-PIPELINE.md), and [Development](docs/DEVELOPMENT.md).
+- **Web interface:** Next.js on `127.0.0.1:3000`.
+- **Document engine:** FastAPI + PyMuPDF on `127.0.0.1:8000`.
+- **Persistence:** embedded SQLite database at `services/document-engine/data/jee_local.sqlite3` when launched with the commands below.
+- **Files:** original PDFs, page renders, and question crops in `services/document-engine/data/documents/`.
+
+SQLite is an embedded local file, not a database server. No external service is contacted by the application.
 
 ## Requirements
-- Node.js 22+
-- pnpm 9+
-- Python 3.12+
-- Docker + Docker Compose
-- A Supabase project for hosted auth, PostgreSQL, and Storage
 
-## Quick start
-1. Copy `.env.example` to `.env.local` and fill in the required Supabase values.
-2. Install JavaScript dependencies with `pnpm install`.
-3. Start local infrastructure with `docker compose up -d redis`.
-4. Start the web app with `pnpm --filter @jee/web dev`.
-5. Set up the Python service using the commands in [Development](docs/DEVELOPMENT.md).
+Install these once: Node.js 22+, pnpm 9+, and Python 3.12+. Dependency installation may need internet access the first time. After dependencies are installed, normal application use is offline.
 
-The web app and document service deliberately fail clearly when required external configuration is missing. Never commit real credentials.
+## Windows setup
 
-## Status
-- [x] Monorepo and service boundaries
-- [x] FastAPI health endpoint and test
-- [x] Initial relational schema, constraints, indexes, and RLS policies
-- [x] Local Redis development service
-- [ ] Authentication UI and server-side session integration
-- [ ] PDF upload and durable job orchestration
-- [ ] PDF extraction and human review
-- [ ] Question bank, practice, exams, analytics, and revision workflows
+From the repository root in PowerShell:
 
-## Security
-Supabase service-role credentials and OCR/AI provider keys must only be used by trusted server processes. User-owned rows are protected by RLS; storage buckets are private by default.
+```powershell
+corepack enable
+pnpm install
+py -3.12 -m venv services/document-engine/.venv
+services/document-engine/.venv/Scripts/python.exe -m pip install -e "services/document-engine[dev]"
+```
+
+Open two PowerShell terminals from the repository root.
+
+Terminal 1 — local document engine:
+
+```powershell
+cd services/document-engine
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Terminal 2 — web interface:
+
+```powershell
+pnpm --filter @jee/web dev
+```
+
+Open http://127.0.0.1:3000. The local API documentation is at http://127.0.0.1:8000/api/docs.
+
+## PDF processing status
+
+The current local importer:
+- checks the PDF signature, file size, page count, and encryption state;
+- stores the original PDF locally;
+- renders every page to PNG;
+- extracts embedded text from each page;
+- makes candidate question regions and image crops;
+- heuristically detects A–D option lines;
+- stores document/question metadata in SQLite;
+- allows extracted text to be edited and saved locally.
+
+**Known limitations:** the first segmentation pass is heuristic. It does not yet reliably resolve two-column reading order, questions spanning pages, diagram-to-question association, or scanned PDFs that contain no embedded text. It does not run OCR or generate answer keys. Review every detected crop and never assume the extracted question boundary is correct.
+
+## Data and privacy
+
+All user data is in the local `data/` directory. Back it up by copying that folder while the app is stopped. Deleting a document in the interface deletes its stored PDF, page images, question crops, and related SQLite rows. Do not commit the data directory.
+
+## Tests
+
+```powershell
+cd services/document-engine
+.venv/Scripts/python.exe -m pytest
+.venv/Scripts/python.exe -m ruff check .
+```
+
+The GitHub repository stores source code only; the running application does not need GitHub or an internet connection.
