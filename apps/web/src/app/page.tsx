@@ -20,6 +20,14 @@ export default function HomePage() {
     () => questions.find((question) => question.id === selectedQuestion),
     [questions, selectedQuestion],
   );
+  const detectedOptions = useMemo(() => {
+    if (!currentQuestion?.options) return [];
+    try {
+      return JSON.parse(currentQuestion.options) as Array<{ key: string; text: string }>;
+    } catch {
+      return [];
+    }
+  }, [currentQuestion]);
 
   const loadDocuments = useCallback(async () => {
     try {
@@ -151,6 +159,7 @@ export default function HomePage() {
             {currentQuestion ? <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Review question {currentQuestion.sequence_number}</h2><p className="mt-1 text-xs text-slate-500">Source page {currentQuestion.page_number} · Original crop</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">{currentQuestion.review_status.replace("_", " ")}</span></div>
               <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-2"><img src={`${API}/documents/questions/${currentQuestion.id}/image`} alt={`Original crop for question ${currentQuestion.sequence_number}`} className="mx-auto max-h-[440px] max-w-full object-contain" /></div>
+              {detectedOptions.length > 0 && <section className="mt-5"><h3 className="text-sm font-semibold">Detected answer choices</h3><ul className="mt-2 grid gap-2 sm:grid-cols-2">{detectedOptions.map((option) => <li key={option.key} className="rounded-lg border border-slate-200 p-3 text-sm"><span className="mr-2 font-semibold">{option.key}.</span>{option.text}</li>)}</ul><p className="mt-2 text-xs text-slate-500">Automatically detected choices. Verify them against the original crop.</p></section>}
               <label className="mt-5 block text-sm font-semibold">Extracted question text <span className="font-normal text-slate-500">— edit OCR/text extraction before saving</span><textarea value={editedText} onChange={(event) => setEditedText(event.target.value)} rows={12} className="mt-2 w-full rounded-lg border border-slate-300 p-3 font-mono text-sm leading-6 outline-none focus:border-blue-500" /></label>
               <button onClick={() => void saveQuestion()} disabled={busy || !editedText.trim()} className="mt-3 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Save reviewed question</button>
             </article> : <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Select a detected question to review it.</div>}
