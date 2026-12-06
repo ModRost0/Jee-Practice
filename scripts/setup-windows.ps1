@@ -4,6 +4,7 @@ if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { corepack enable; pn
 if (-not (Get-Command py -ErrorAction SilentlyContinue)) { throw "Install Python 3.12 first." }
 pnpm install
 if ($LASTEXITCODE -ne 0) { throw "pnpm install failed." }
+pnpm --filter @jee/web exec next telemetry disable
 if (-not (Test-Path "services/document-engine/.venv")) { py -3.12 -m venv services/document-engine/.venv }
 & "services/document-engine/.venv/Scripts/python.exe" -m pip install -e "services/document-engine[dev]"
 if ($LASTEXITCODE -ne 0) { throw "Python dependency installation failed." }
