@@ -1,8 +1,8 @@
 import os
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 DATA_DIR = Path(os.environ.get("JEE_DATA_DIR", "./data")).expanduser().resolve()
 DOCUMENTS_DIR = DATA_DIR / "documents"
