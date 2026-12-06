@@ -5,7 +5,7 @@ from typing import Any
 
 import fitz
 
-from app.storage import connect
+from app.storage import db_session
 
 QUESTION_START = re.compile(r"^\s*(?:(?:Q(?:uestion)?\s*)?\d{1,3}\s*[.)]|\(\d{1,3}\))\s*", re.I)
 OPTION_LINE = re.compile(r"^\s*\(?([A-D])\)\s*[.)\]:-]?\s*(.+?)\s*$", re.I)
