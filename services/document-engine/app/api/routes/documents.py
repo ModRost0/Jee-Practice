@@ -1,5 +1,6 @@
 import re
 import shutil
+from decimal import Decimal, InvalidOperation
 import uuid
 from pathlib import Path
 
@@ -40,6 +41,12 @@ class PracticeAttempt(BaseModel):
 
 def normalize_answer(value: str, question_type: str) -> str:
     compact = re.sub(r"\s+", "", value).upper()
+    if question_type in {"numerical", "integer"}:
+        try:
+            number = Decimal(compact)
+            return "0" if number == 0 else str(number.normalize())
+        except InvalidOperation:
+            return compact
     if question_type in {"single_correct", "multiple_correct"}:
         compact = re.sub(r"[,;]+", "", compact)
         if compact and re.fullmatch(r"[A-D1-4]+", compact):
@@ -194,7 +201,10 @@ def get_practice_questions(
                 FROM options o WHERE o.question_id=q.id) AS options
         FROM questions q
         WHERE {" AND ".join(conditions)}
-          AND EXISTS (SELECT 1 FROM options o WHERE o.question_id=q.id)
+          AND (
+            q.question_type IN ('numerical','integer')
+            OR EXISTS (SELECT 1 FROM options o WHERE o.question_id=q.id)
+          )
         ORDER BY RANDOM()
         LIMIT ?
     """
