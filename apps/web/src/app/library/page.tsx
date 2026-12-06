@@ -50,7 +50,7 @@ export default function LibraryPage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div><a href="/" className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">JEE Question Intelligence</a><h1 className="mt-1 text-xl font-semibold">Question library</h1></div>
-          <nav className="flex gap-2"><a href="/practice" className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Practice</a><a href="/" className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Import PDFs</a></nav>
+          <nav className="flex gap-2"><a href="/practice" className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Practice</a><a href="/analytics" className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Analytics</a><a href="/" className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Import PDFs</a></nav>
         </div>
       </header>
       <div className="mx-auto max-w-6xl space-y-6 px-6 py-7">
