@@ -5,11 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 const API = "http://127.0.0.1:8000/api/v1";
 type DocumentItem = { id: string; filename: string; page_count: number; question_count: number; status: string; created_at: string };
 type QuestionItem = { id: string; sequence_number: number; page_number: number; extracted_text: string; review_status: string; options: string };
+type PageItem = { page_number: number; extracted_text: string };
 
 export default function HomePage() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selectedDocument, setSelectedDocument] = useState("");
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [pages, setPages] = useState<PageItem[]>([]);
   const [selectedQuestion, setSelectedQuestion] = useState("");
   const [editedText, setEditedText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,6 +60,19 @@ export default function HomePage() {
         setSelectedQuestion(items[0]?.id ?? "");
       })
       .catch(() => { if (active) setMessage("Could not load questions for this PDF."); });
+    return () => { active = false; };
+  }, [selectedDocument]);
+
+  useEffect(() => {
+    if (!selectedDocument) { setPages([]); return; }
+    let active = true;
+    fetch(`${API}/documents/${selectedDocument}/pages`)
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load source pages.");
+        return response.json() as Promise<PageItem[]>;
+      })
+      .then((items) => { if (active) setPages(items); })
+      .catch(() => { if (active) setPages([]); });
     return () => { active = false; };
   }, [selectedDocument]);
 
@@ -154,7 +169,7 @@ export default function HomePage() {
               <ul className="mt-3 max-h-[650px] space-y-2 overflow-y-auto">
                 {questions.map((question) => <li key={question.id}><button onClick={() => setSelectedQuestion(question.id)} className={`w-full rounded-lg border p-3 text-left ${selectedQuestion === question.id ? "border-blue-300 bg-blue-50" : "border-slate-200 hover:bg-slate-50"}`}><span className="block text-sm font-medium">Question {question.sequence_number}</span><span className="mt-1 block text-xs text-slate-500">Page {question.page_number} · {question.review_status.replace("_", " ")}</span></button></li>)}
               </ul>
-              {questions.length === 0 && <p className="mt-4 text-sm text-slate-500">No text-based question regions detected in this PDF.</p>}
+              {questions.length === 0 && <p className="mt-4 text-sm text-slate-500">No question candidates detected. Use the original pages below to inspect this PDF.</p>}
             </div>
             {currentQuestion ? <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Review question {currentQuestion.sequence_number}</h2><p className="mt-1 text-xs text-slate-500">Source page {currentQuestion.page_number} · Original crop</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">{currentQuestion.review_status.replace("_", " ")}</span></div>
@@ -164,6 +179,15 @@ export default function HomePage() {
               <button onClick={() => void saveQuestion()} disabled={busy || !editedText.trim()} className="mt-3 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Save reviewed question</button>
             </article> : <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Select a detected question to review it.</div>}
           </div>}
+          {selectedDocument && pages.length > 0 && <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between"><h2 className="font-semibold">Original PDF pages</h2><span className="text-xs text-slate-500">{pages.length} pages · showing first 12</span></div>
+            <div className="mt-4 grid max-h-[620px] grid-cols-1 gap-4 overflow-y-auto sm:grid-cols-2">
+              {pages.slice(0, 12).map((page) => <figure key={page.page_number} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                <figcaption className="mb-2 text-xs font-medium text-slate-600">Page {page.page_number}</figcaption>
+                <img src={`${API}/documents/${selectedDocument}/pages/${page.page_number}/image`} alt={`Original PDF page ${page.page_number}`} loading="lazy" className="mx-auto max-h-[440px] max-w-full object-contain" />
+              </figure>)}
+            </div>
+          </section>}
         </section>
       </div>
       <footer className="mx-auto max-w-7xl px-6 pb-8 text-xs text-slate-500">Local-only mode · No login · No cloud sync · Your data lives in the local data folder.</footer>
