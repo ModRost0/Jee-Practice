@@ -59,6 +59,8 @@ def test_pdf_upload_creates_local_question_and_crop(tmp_path, monkeypatch) -> No
             },
         )
         assert review_response.status_code == 200
+        library_questions = client.get("/api/v1/documents/library/questions?subject=Physics")
+        assert len(library_questions.json()) == 1
         practice_questions = client.get("/api/v1/documents/practice/questions")
         assert len(practice_questions.json()) == 1
         attempt = client.post(
