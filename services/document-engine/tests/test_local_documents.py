@@ -40,9 +40,35 @@ def test_pdf_upload_creates_local_question_and_crop(tmp_path, monkeypatch) -> No
         assert len(questions) == 1
         assert "Find the value" in questions[0]["extracted_text"]
 
+        assert len(__import__("json").loads(questions[0]["options"])) == 4
         image_response = client.get(f"/api/v1/documents/questions/{questions[0]['id']}/image")
         assert image_response.status_code == 200
         assert image_response.headers["content-type"] == "image/png"
+
+        question_id = questions[0]["id"]
+        review_response = client.patch(
+            f"/api/v1/documents/questions/{question_id}",
+            json={
+                "extracted_text": questions[0]["extracted_text"],
+                "review_status": "reviewed",
+                "subject": "Physics",
+                "chapter": "Kinematics",
+                "answer_key": "B",
+                "answer_verified": True,
+            },
+        )
+        assert review_response.status_code == 200
+        practice_questions = client.get("/api/v1/documents/practice/questions")
+        assert len(practice_questions.json()) == 1
+        attempt = client.post(
+            "/api/v1/documents/practice/attempts",
+            json={"question_id": question_id, "response": "B", "time_spent_seconds": 12},
+        )
+        assert attempt.status_code == 200
+        assert attempt.json()["is_correct"] is True
+        stats = client.get("/api/v1/documents/practice/stats").json()
+        assert stats["attempts"] == 1
+        assert stats["accuracy_percent"] == 100.0
 
         delete_response = client.delete(f"/api/v1/documents/{document['id']}")
         assert delete_response.status_code == 200
