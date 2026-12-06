@@ -1,6 +1,8 @@
 import os
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 DATA_DIR = Path(os.environ.get("JEE_DATA_DIR", "./data")).expanduser().resolve()
 DOCUMENTS_DIR = DATA_DIR / "documents"
@@ -48,12 +50,25 @@ CREATE INDEX IF NOT EXISTS questions_document_idx ON questions(document_id, sequ
 
 def connect() -> sqlite3.Connection:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(DATABASE_PATH)
+    connection = sqlite3.connect(DATABASE_PATH, timeout=30)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
+    connection.execute("PRAGMA journal_mode = WAL")
     return connection
+
+@contextmanager
+def db_session() -> Iterator[sqlite3.Connection]:
+    connection = connect()
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 def initialize_storage() -> None:
     DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
-    with connect() as connection:
+    with db_session() as connection:
         connection.executescript(SCHEMA)
