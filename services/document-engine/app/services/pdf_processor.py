@@ -16,7 +16,7 @@ QUESTION_START = re.compile(
     r"^\s*(?:Q(?:uestion)?\s*)?\d{1,3}\s*[.)]\s*",
     re.I,
 )
-OPTION_LINE = re.compile(r"^\s*\(?([A-D1-4])\)\s*[.)\]:-]?\s*(.+?)\s*$", re.I)
+OPTION_LINE = re.compile(r"^\s*\(?([A-D1-4])\)\s*[.)\]:-]?\s*(.+?)\s*$", re.I | re.M)
 
 
 def _ocr_blocks(page: fitz.Page) -> list[tuple[Any, ...]]:
@@ -140,7 +140,7 @@ def process_pdf(document_id: str, pdf_path: Path) -> dict[str, int]:
                             str(crop_path),
                         ),
                     )
-                    for match in OPTION_LINE.finditer(region["text"], re.M):
+                    for match in OPTION_LINE.finditer(region["text"]):
                         connection.execute(
                             """INSERT OR IGNORE INTO options
                             (question_id,option_key,option_text) VALUES(?,?,?)""",
