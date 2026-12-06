@@ -10,7 +10,7 @@ Updated 2026-12-06 — offline local-first branch.
 - Editable question review with subject, chapter, question type, answer key, and explicit answer-key verification.
 - Searchable reviewed-question library with subject/chapter filters.
 - Offline multiple-choice and numerical practice queue.
-- Persistent attempts, scoring against manually verified answer keys only, and accuracy summary.
+- Persistent attempts, scoring against manually verified answer keys only, accuracy summary, per-subject/chapter analytics, and an incorrect-answer notebook.
 - Windows setup and start scripts; backend integration test and frontend smoke test.
 - No hosted database, authentication, Redis, cloud storage, or API-key dependency.
 
