@@ -26,6 +26,7 @@ class QuestionUpdate(BaseModel):
     examination: str | None = Field(default=None, pattern="^(jee_main|jee_advanced|other)$")
     year: int | None = Field(default=None, ge=1960, le=2100)
     difficulty: str | None = Field(default=None, pattern="^(easy|medium|hard|unknown)$")
+    question_type: str | None = Field(default=None, pattern="^(single_correct|multiple_correct|numerical|integer|matching|comprehension|assertion_reason|matrix)$")
     solution_text: str | None = Field(default=None, max_length=30000)
     answer_key: str | None = Field(default=None, max_length=100)
     answer_verified: bool | None = None
@@ -37,10 +38,12 @@ class PracticeAttempt(BaseModel):
     time_spent_seconds: int = Field(default=0, ge=0, le=86400)
 
 
-def normalize_answer(value: str) -> str:
-    compact = re.sub(r"[\\s,;]+", "", value).upper()
-    if compact and re.fullmatch(r"[A-D1-4]+", compact):
-        return "".join(sorted(set(compact)))
+def normalize_answer(value: str, question_type: str) -> str:
+    compact = re.sub(r"\\s+", "", value).upper()
+    if question_type in {"single_correct", "multiple_correct"}:
+        compact = re.sub(r"[,;]+", "", compact)
+        if compact and re.fullmatch(r"[A-D1-4]+", compact):
+            return "".join(sorted(set(compact)))
     return compact
 
 
@@ -161,7 +164,7 @@ def search_library(
                 FROM options o WHERE o.question_id=q.id) AS options
         FROM questions q
         WHERE {" AND ".join(conditions)}
-        ORDER BY q.created_at DESC
+        ORDER BY q.rowid DESC
         LIMIT ?
     """
     with db_session() as connection:
@@ -204,14 +207,14 @@ def get_practice_questions(
 def record_practice_attempt(attempt: PracticeAttempt) -> dict:
     with db_session() as connection:
         question = connection.execute(
-            "SELECT answer_key, answer_verified FROM questions WHERE id=?",
+            "SELECT answer_key, answer_verified, question_type FROM questions WHERE id=?",
             (attempt.question_id,),
         ).fetchone()
         if not question:
             raise HTTPException(404, "Question not found.")
         scored = bool(question["answer_verified"] and question["answer_key"])
         is_correct = (
-            normalize_answer(attempt.response) == normalize_answer(question["answer_key"])
+            normalize_answer(attempt.response, question["question_type"]) == normalize_answer(question["answer_key"], question["question_type"])
             if scored else None
         )
         attempt_id = str(uuid.uuid4())
