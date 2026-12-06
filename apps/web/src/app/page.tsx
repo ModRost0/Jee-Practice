@@ -164,7 +164,7 @@ export default function HomePage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">JEE Question Intelligence</p><h1 className="mt-1 text-xl font-semibold">Local study workspace</h1></div>
-          <div className={`rounded-full px-3 py-1.5 text-xs font-semibold ${connected ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{connected ? "● Offline engine connected" : "○ Engine disconnected"}</div>
+          <div className="flex items-center gap-2"><a href="/library" className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Question library</a><a href="/practice" className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Practice</a><div className={`rounded-full px-3 py-1.5 text-xs font-semibold ${connected ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{connected ? "● Offline engine connected" : "○ Engine disconnected"}</div></div>
         </div>
       </header>
       <div className="mx-auto grid max-w-7xl gap-6 px-6 py-7 lg:grid-cols-[330px_1fr]">
