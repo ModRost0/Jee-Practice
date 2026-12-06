@@ -1,4 +1,5 @@
 import json
+
 import fitz
 from fastapi.testclient import TestClient
 
