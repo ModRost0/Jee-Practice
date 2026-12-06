@@ -1,6 +1,5 @@
-import json
-
 import fitz
+import json
 from fastapi.testclient import TestClient
 
 import app.api.routes.documents as document_routes
