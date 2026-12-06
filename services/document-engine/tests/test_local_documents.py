@@ -7,6 +7,7 @@ import app.api.routes.documents as document_routes
 import app.storage as storage
 from app.main import app
 
+
 def test_pdf_upload_creates_local_question_and_crop(tmp_path, monkeypatch) -> None:
     data_dir = tmp_path / "local-data"
     documents_dir = data_dir / "documents"
