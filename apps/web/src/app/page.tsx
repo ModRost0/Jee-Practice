@@ -124,7 +124,7 @@ export default function HomePage() {
               <input name="pdf" type="file" accept="application/pdf,.pdf" required disabled={!connected || busy} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium" />
               <button disabled={!connected || busy} className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{busy ? "Working…" : "Process PDF locally"}</button>
             </form>
-            <p className="mt-3 text-xs leading-5 text-slate-500">Current limits: 50 MB and 500 pages per PDF. Scanned PDFs need OCR; this first extractor reads embedded PDF text.</p>
+            <p className="mt-3 text-xs leading-5 text-slate-500">Limits: 50 MB and 500 pages per PDF. Scanned pages use optional local Tesseract OCR when installed; otherwise their page images are still preserved.</p>
           </section>
           <section className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between"><h2 className="font-semibold">Your PDFs</h2><span className="text-xs text-slate-500">{documents.length} files</span></div>
