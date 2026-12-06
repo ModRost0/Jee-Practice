@@ -53,7 +53,6 @@ def connect() -> sqlite3.Connection:
     connection = sqlite3.connect(DATABASE_PATH, timeout=30)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA journal_mode = WAL")
     return connection
 
 @contextmanager
@@ -71,4 +70,5 @@ def db_session() -> Iterator[sqlite3.Connection]:
 def initialize_storage() -> None:
     DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
     with db_session() as connection:
+        connection.execute("PRAGMA journal_mode = WAL")
         connection.executescript(SCHEMA)
