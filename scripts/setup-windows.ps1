@@ -7,4 +7,7 @@ if ($LASTEXITCODE -ne 0) { throw "pnpm install failed." }
 if (-not (Test-Path "services/document-engine/.venv")) { py -3.12 -m venv services/document-engine/.venv }
 & "services/document-engine/.venv/Scripts/python.exe" -m pip install -e "services/document-engine[dev]"
 if ($LASTEXITCODE -ne 0) { throw "Python dependency installation failed." }
-if (-not (Get-Command tesseract -ErrorAction SilentlyContinue)) { Write-Warning "Tesseract is optional. Install it and add it to PATH to OCR scanned PDFs offline." }\nWrite-Host "Setup complete. Start the local engine and web app using README.md." -ForegroundColor Green
+if (-not (Get-Command tesseract -ErrorAction SilentlyContinue)) {
+  Write-Warning "Tesseract is optional. Install it and add it to PATH to OCR scanned PDFs offline."
+}
+Write-Host "Setup complete. Start the local engine and web app using README.md." -ForegroundColor Green
