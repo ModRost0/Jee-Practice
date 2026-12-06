@@ -17,16 +17,21 @@ Install these once: Node.js 22+, pnpm 9+, and Python 3.12+. Dependency installat
 
 ## Windows setup
 
-From the repository root in PowerShell:
+From the repository root in PowerShell, run setup once:
 
 ```powershell
-corepack enable
-pnpm install
-py -3.12 -m venv services/document-engine/.venv
-services/document-engine/.venv/Scripts/python.exe -m pip install -e "services/document-engine[dev]"
+.\scripts\setup-windows.ps1
 ```
 
-Open two PowerShell terminals from the repository root.
+This installs the dependencies and disables Next.js telemetry. Dependency installation may require internet access once; the app itself runs locally afterward.
+
+Start both processes in separate PowerShell windows:
+
+```powershell
+.\scripts\start-all-windows.ps1
+```
+
+Or open two PowerShell terminals from the repository root manually.
 
 Terminal 1 — local document engine:
 
